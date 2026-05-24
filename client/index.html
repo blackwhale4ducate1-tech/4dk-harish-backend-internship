@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real-Time Chat Client Test Dashboard</title>
+  <style>
+    :root {
+      --bg-main: #0f172a;
+      --bg-card: #1e293b;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --text: #f8fafc;
+      --text-muted: #64748b;
+      --border: #334155;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Container layouts */
+    .dashboard {
+      width: 100%;
+      height: 100%;
+      display: flex;
+    }
+
+    /* Auth panel centering */
+    #auth-panel {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      transition: opacity 0.3s ease;
+    }
+
+    .auth-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      width: 400px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    }
+
+    .auth-card h2 {
+      margin-bottom: 24px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 6px;
+      background-color: var(--bg-main);
+      border: 1px solid var(--border);
+      color: var(--text);
+      outline: none;
+    }
+
+    .form-group input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 6px;
+      background-color: var(--accent);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .btn:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .auth-toggle {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 14px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .auth-toggle span {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    /* Sidebar controls */
+    .sidebar {
+      width: 320px;
+      border-right: 1px solid var(--border);
+      background-color: #0b0f19;
+      display: flex;
+      flex-direction: flex-col;
+      height: 100%;
+      flex-direction: column;
+    }
+
+    .sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-header h3 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .user-info {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .rooms-section {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .rooms-section h4 {
+      font-size: 12px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+      margin-top: 8px;
+    }
+
+    .room-item {
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .room-item:hover {
+      background-color: var(--bg-card);
+    }
+
+    .room-item.active {
+      background-color: var(--accent);
+      color: white;
+    }
+
+    .room-item .room-type {
+      font-size: 10px;
+      background-color: rgba(255, 255, 255, 0.1);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .sidebar-footer {
+      padding: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Main Chat Area */
+    .chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background-color: var(--bg-main);
+    }
+
+    .chat-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chat-header h3 {
+      font-size: 18px;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .message-bubble {
+      max-width: 60%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      position: relative;
+      align-self: flex-start;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .message-bubble.mine {
+      align-self: flex-end;
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .message-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .message-bubble.mine .message-meta {
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .message-content {
+      font-size: 15px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .attachment-preview {
+      display: block;
+      max-width: 100%;
+      border-radius: 6px;
+      margin-top: 8px;
+    }
+
+    /* Reactions */
+    .reactions-bar {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+      font-size: 12px;
+    }
+
+    .reaction-badge {
+      background-color: rgba(255, 255, 255, 0.1);
+      padding: 2px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .reaction-trigger-btn {
+      opacity: 0;
+      position: absolute;
+      right: -32px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+      background: none;
+      border: none;
+    }
+
+    .message-bubble:hover .reaction-trigger-btn {
+      opacity: 1;
+    }
+
+    .message-bubble.mine .reaction-trigger-btn {
+      left: -32px;
+      right: auto;
+    }
+
+    .typing-indicator {
+      padding: 8px 24px;
+      font-size: 13px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* Message Input */
+    .chat-footer {
+      padding: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .chat-input {
+      flex: 1;
+      padding: 14px;
+      border-radius: 8px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      outline: none;
+    }
+
+    .chat-input:focus {
+      border-color: var(--accent);
+    }
+
+    .upload-btn {
+      padding: 12px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .upload-btn:hover {
+      color: var(--text);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Auth Panel -->
+  <div id="auth-panel">
+    <div class="auth-card">
+      <h2 id="auth-title">Login</h2>
+      
+      <div id="register-name-group" class="form-group hidden">
+        <label for="auth-name">Name</label>
+        <input type="text" id="auth-name" placeholder="John Doe">
+      </div>
+
+      <div class="form-group">
+        <label for="auth-email">Email Address</label>
+        <input type="email" id="auth-email" placeholder="john@example.com">
+      </div>
+
+      <div class="form-group">
+        <label for="auth-password">Password</label>
+        <input type="password" id="auth-password" placeholder="••••••••">
+      </div>
+
+      <button id="auth-submit" class="btn">Login</button>
+      <div id="auth-toggle-msg" class="auth-toggle">Don't have an account? <span>Register</span></div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div class="dashboard">
+    
+    <!-- Sidebar Channels list -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <h3>Chat Channels</h3>
+        <div id="current-user-display" class="user-info">Logged in as: -</div>
+      </div>
+
+      <div class="rooms-section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <h4>Active Rooms</h4>
+          <button id="btn-create-room" style="background: none; border: none; color: var(--accent); cursor: pointer; font-size: 13px;">+ New</button>
+        </div>
+        <div id="rooms-list-container">
+          <!-- Room items load dynamically -->
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="btn-logout" class="btn" style="background-color: #ef4444;">Logout</button>
+      </div>
+    </div>
+
+    <!-- Active Chat pane -->
+    <div class="chat-area">
+      <div class="chat-header">
+        <h3 id="active-room-title">Select a room to start chatting</h3>
+        <div id="active-room-presence" class="user-info"></div>
+      </div>
+
+      <div id="chat-messages-container" class="chat-messages">
+        <!-- Message bubbles load dynamically -->
+      </div>
+
+      <div id="active-typing-indicator" class="typing-indicator hidden">...</div>
+
+      <div class="chat-footer">
+        <div class="input-row">
+          <input type="file" id="file-uploader" class="hidden">
+          <button id="btn-upload" class="upload-btn" title="Upload Attachment">📎</button>
+          
+          <input type="text" id="chat-input-box" class="chat-input" placeholder="Type a message..." disabled>
+          <button id="btn-send-message" class="btn" style="width: auto; margin: 0; padding: 12px 24px;" disabled>Send</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Socket client setup -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    let token = localStorage.getItem('chat_token');
+    let user = JSON.parse(localStorage.getItem('chat_user'));
+    let socket = null;
+    let currentRoom = null;
+    let isRegisterMode = false;
+    let typingTimeout = null;
+
+    // Elements
+    const authPanel = document.getElementById('auth-panel');
+    const authTitle = document.getElementById('auth-title');
+    const authSubmit = document.getElementById('auth-submit');
+    const authToggleMsg = document.getElementById('auth-toggle-msg');
+    const registerNameGroup = document.getElementById('register-name-group');
+    const userDisplay = document.getElementById('current-user-display');
+    const roomsContainer = document.getElementById('rooms-list-container');
+    const activeRoomTitle = document.getElementById('active-room-title');
+    const activeRoomPresence = document.getElementById('active-room-presence');
+    const messagesContainer = document.getElementById('chat-messages-container');
+    const typingIndicator = document.getElementById('active-typing-indicator');
+    const chatInputBox = document.getElementById('chat-input-box');
+    const btnSendMessage = document.getElementById('btn-send-message');
+    const btnCreateRoom = document.getElementById('btn-create-room');
+    const fileUploader = document.getElementById('file-uploader');
+    const btnUpload = document.getElementById('btn-upload');
+    const btnLogout = document.getElementById('btn-logout');
+
+    // Page initialization
+    if (token && user) {
+      authPanel.classList.add('hidden');
+      initApp();
+    }
+
+    // Toggle auth modes
+    authToggleMsg.addEventListener('click', () => {
+      isRegisterMode = !isRegisterMode;
+      authTitle.textContent = isRegisterMode ? 'Register' : 'Login';
+      authSubmit.textContent = isRegisterMode ? 'Register' : 'Login';
+      registerNameGroup.classList.toggle('hidden');
+      authToggleMsg.innerHTML = isRegisterMode ? 'Already have an account? <span>Login</span>' : "Don't have an account? <span>Register</span>";
+    });
+
+    // Handle authentication signup/signin
+    authSubmit.addEventListener('click', async () => {
+      const email = document.getElementById('auth-email').value;
+      const password = document.getElementById('auth-password').value;
+      const name = document.getElementById('auth-name').value;
+
+      const endpoint = isRegisterMode ? '/api/auth/register' : '/api/auth/login';
+      const bodyPayload = isRegisterMode ? { email, password, name } : { email, password };
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bodyPayload),
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          alert(data.message || 'Authentication error.');
+          return;
+        }
+
+        if (isRegisterMode) {
+          alert('Registration successful! Please login.');
+          isRegisterMode = false;
+          authTitle.textContent = 'Login';
+          authSubmit.textContent = 'Login';
+          registerNameGroup.classList.add('hidden');
+          authToggleMsg.innerHTML = "Don't have an account? <span>Register</span>";
+        } else {
+          token = data.data.token;
+          user = data.data.user;
+          localStorage.setItem('chat_token', token);
+          localStorage.setItem('chat_user', JSON.stringify(user));
+          authPanel.classList.add('hidden');
+          initApp();
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Server connection error.');
+      }
+    });
+
+    // App core boot
+    function initApp() {
+      userDisplay.textContent = `Logged in as: ${user.name}`;
+      loadRooms();
+      initSockets();
+    }
+
+    // Connect socket
+    function initSockets() {
+      if (socket) socket.disconnect();
+
+      socket = io({
+        auth: { token },
+      });
+
+      socket.on('connect', () => {
+        console.log('Socket.io connected successfully');
+      });
+
+      socket.on('new_message', (message) => {
+        if (currentRoom && message.roomId === currentRoom._id) {
+          appendMessage(message);
+          scrollMessages();
+          // Emit read status if we are active in the room
+          socket.emit('message_read', { roomId: currentRoom._id, timestamp: message.createdAt });
+        }
+      });
+
+      socket.on('message_updated', (message) => {
+        // Find existing bubble and update reactions/content
+        const bubble = document.getElementById(`msg-${message.id}`);
+        if (bubble) {
+          // Update reactions
+          const reactionsContainer = bubble.querySelector('.reactions-bar');
+          reactionsContainer.innerHTML = '';
+          message.reactions.forEach(r => {
+            const span = document.createElement('span');
+            span.className = 'reaction-badge';
+            span.textContent = `${r.emoji} 1`; // Simple counter representation
+            span.onclick = (e) => {
+              e.stopPropagation();
+              socket.emit('react_message', { messageId: message.id, emoji: '' }); // Toggle reaction off
+            };
+            reactionsContainer.appendChild(span);
+          });
+          // Update soft-deleted text if needed
+          if (message.isDeleted) {
+            bubble.querySelector('.message-content').textContent = 'This message was deleted.';
+          }
+        }
+      });
+
+      socket.on('users_typing', (data) => {
+        if (currentRoom && data.roomId === currentRoom._id) {
+          if (data.isTyping) {
+            typingIndicator.textContent = `${data.name} is typing...`;
+            typingIndicator.classList.remove('hidden');
+          } else {
+            typingIndicator.classList.add('hidden');
+          }
+        }
+      });
+
+      socket.on('presence_update', (data) => {
+        // Sync active user presence in room
+        console.log('Presence status modification payload:', data);
+        if (currentRoom && data.userId) {
+          activeRoomPresence.textContent = `Presence update: User ${data.userId} Went ${data.status}`;
+        }
+      });
+
+      socket.on('error', (err) => {
+        alert(err.message || 'Websocket error.');
+      });
+    }
+
+    // Load available rooms from REST API
+    async function loadRooms() {
+      try {
+        const res = await fetch('/api/rooms', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (data.success) {
+          roomsContainer.innerHTML = '';
+          data.data.rooms.forEach((room) => {
+            const item = document.createElement('div');
+            item.className = 'room-item';
+            item.innerHTML = `
+              <span># ${room.name || 'DM Channel'}</span>
+              <span class="room-type">${room.type}</span>
+            `;
+            item.onclick = () => selectRoom(room);
+            roomsContainer.appendChild(item);
+          });
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // Select and join a room
+    async function selectRoom(room) {
+      if (currentRoom) {
+        socket.emit('leave_room', currentRoom._id);
+      }
+      currentRoom = room;
+      
+      // Update UI selection
+      document.querySelectorAll('.room-item').forEach(item => {
+        if (item.textContent.includes(room.name || 'DM Channel')) {
+          item.classList.add('active');
+        } else {
+          item.classList.remove('active');
+        }
+      });
+
+      activeRoomTitle.textContent = `# ${room.name || 'DM Channel'}`;
+      chatInputBox.disabled = false;
+      btnSendMessage.disabled = false;
+      messagesContainer.innerHTML = 'Loading message logs...';
+
+      // Join socket room
+      socket.emit('join_room', room._id);
+
+      // Load history via REST API
+      try {
+        const res = await fetch(`/api/rooms/${room._id}/messages`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (data.success) {
+          messagesContainer.innerHTML = '';
+          data.data.messages.forEach(msg => appendMessage(msg));
+          scrollMessages();
+          
+          // Sync read status
+          if (data.data.messages.length > 0) {
+            const lastMsg = data.data.messages[data.data.messages.length - 1];
+            socket.emit('message_read', { roomId: room._id, timestamp: lastMsg.createdAt });
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        messagesContainer.innerHTML = 'Failed to load historical messages.';
+      }
+    }
+
+    // Append message to UI list
+    function appendMessage(msg) {
+      const isMine = msg.senderId === user.id || (msg.sender && msg.sender.id === user.id);
+      const bubble = document.createElement('div');
+      bubble.id = `msg-${msg.id}`;
+      bubble.className = `message-bubble ${isMine ? 'mine' : ''}`;
+
+      const senderName = isMine ? 'Me' : (msg.sender?.name || 'User');
+      const timeStr = new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      let contentHtml = `<p class="message-content">${msg.content}</p>`;
+      if (msg.type === 'image') {
+        contentHtml = `<img src="${msg.content}" class="attachment-preview"><p class="message-content">${msg.content}</p>`;
+      } else if (msg.type === 'file') {
+        contentHtml = `<p class="message-content">📎 File Attachment: <a href="${msg.content}" target="_blank" style="color: inherit; text-decoration: underline;">Open File</a></p>`;
+      }
+
+      bubble.innerHTML = `
+        <div class="message-meta">
+          <span>${senderName}</span>
+          <span>${timeStr}</span>
+        </div>
+        ${contentHtml}
+        <button class="reaction-trigger-btn" onclick="sendReaction('${msg.id}')">❤️</button>
+        <div class="reactions-bar"></div>
+      `;
+
+      // Render reactions
+      const reactionsContainer = bubble.querySelector('.reactions-bar');
+      if (msg.reactions) {
+        msg.reactions.forEach(r => {
+          const span = document.createElement('span');
+          span.className = 'reaction-badge';
+          span.textContent = `${r.emoji} 1`;
+          span.onclick = (e) => {
+            e.stopPropagation();
+            socket.emit('react_message', { messageId: msg.id, emoji: '' }); // clear reaction
+          };
+          reactionsContainer.appendChild(span);
+        });
+      }
+
+      messagesContainer.appendChild(bubble);
+    }
+
+    // Send Emoji Reaction
+    function sendReaction(messageId) {
+      socket.emit('react_message', { messageId, emoji: '❤️' });
+    }
+
+    // Scroll chat to bottom
+    function scrollMessages() {
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    // Send text message
+    function sendMessage() {
+      const content = chatInputBox.value.trim();
+      if (!content || !currentRoom) return;
+
+      socket.emit('send_message', {
+        roomId: currentRoom._id,
+        content,
+        type: 'text'
+      });
+
+      chatInputBox.value = '';
+      socket.emit('typing_stop', currentRoom._id);
+    }
+
+    btnSendMessage.addEventListener('click', sendMessage);
+    chatInputBox.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+
+    // Handle typing events
+    chatInputBox.addEventListener('input', () => {
+      if (!currentRoom) return;
+
+      socket.emit('typing_start', currentRoom._id);
+      
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        socket.emit('typing_stop', currentRoom._id);
+      }, 2000);
+    });
+
+    // Create Room dialog handler
+    btnCreateRoom.addEventListener('click', async () => {
+      const name = prompt('Enter Room Name:');
+      if (!name) return;
+      const type = prompt('Enter Room Type (public, private):', 'public');
+      if (!type) return;
+
+      try {
+        const res = await fetch('/api/rooms', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ name, type }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          loadRooms();
+        } else {
+          alert(data.message || 'Room creation failed.');
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    });
+
+    // File Upload Handler
+    btnUpload.addEventListener('click', () => fileUploader.click());
+    fileUploader.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file || !currentRoom) return;
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      try {
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` },
+          body: formData,
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          const type = file.type.startsWith('image/') ? 'image' : 'file';
+          socket.emit('send_message', {
+            roomId: currentRoom._id,
+            content: data.data.url,
+            type,
+          });
+        } else {
+          alert('Upload failed: ' + data.message);
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Upload failed.');
+      }
+    });
+
+    // Logout
+    btnLogout.addEventListener('click', () => {
+      localStorage.clear();
+      authPanel.classList.remove('hidden');
+      if (socket) socket.disconnect();
+      currentRoom = null;
+      activeRoomTitle.textContent = 'Select a room to start chatting';
+      chatInputBox.disabled = true;
+      btnSendMessage.disabled = true;
+      messagesContainer.innerHTML = '';
+      roomsContainer.innerHTML = '';
+    });
+  </script>
+</body>
+</html>
